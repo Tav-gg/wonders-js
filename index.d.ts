@@ -1,0 +1,57 @@
+export type Feature = 'identity' | 'saves' | 'trophies' | 'online' | 'voice';
+export type Json = null | string | boolean | number | Json[] | { [key: string]: Json };
+export type Save = { [key: string]: Json };
+export type Quality = 'auto' | 'high' | 'balanced' | 'saver';
+export interface ArcadeEmote { id:string; name:string; animated:boolean }
+export interface EmotePage { items:ArcadeEmote[]; next:number|null }
+export interface RoomInfo {
+  kind?: 'online' | 'island';
+  ownerPeerId?: string;
+  visiting?: boolean;
+  id: string;
+  self: string;
+  maxPlayers: number;
+}
+export interface Peer {
+  id: string;
+  displayName: string;
+  connected: boolean;
+  pingMs: number | null;
+}
+export interface RoomState {
+  room: RoomInfo | null;
+  peers: Peer[];
+  voice: boolean;
+  error?: string;
+}
+export class WondersError extends Error {
+  code: string;
+}
+export interface Wonders {
+  player: { id: string; displayName: string | null };
+  features: Feature[];
+  emotes: { list(query?:string,offset?:number):Promise<EmotePage>; image(id:string):Promise<string> };
+  maxPlayers: number;
+  saves: {
+    load(): Promise<{ value: Save | null; revision: number }>;
+    write(value: Save, revision: number): Promise<{ revision: number }>;
+  };
+  achievements: { report(key: string): Promise<{ earned: { id: string; name: string }[] }> };
+  room: {
+    join(): Promise<RoomInfo>;
+    leave(): Promise<void>;
+    send(value: Json, to?: string): Promise<void>;
+    position(x: number, y: number, z: number): Promise<void>;
+    setVoiceAudience(peers: string[]): Promise<void>;
+    onMessage(fn: (message: { from: string; value: Json }) => void): () => void;
+    onChange(fn: (state: RoomState) => void): () => void;
+  };
+  capabilities?: { invites: boolean; graphics: boolean; exitControl: boolean; scopedVoice?: boolean; voiceControls?: boolean; emotes?:boolean };
+  launch?: { invited: boolean };
+  invites: { share(mode?: 'online' | 'island'): Promise<RoomInfo> };
+  graphics: { get(): Promise<Quality>; set(quality: Quality): Promise<Quality> };
+  controls: { setExitAvailable(available: boolean): Promise<void>; openVoice(): Promise<void>; muteVoice(): Promise<void> };
+  exit(): Promise<void>;
+  close(): void;
+}
+export function connect(options?: { timeout?: number; window?: Window }): Promise<Wonders>;

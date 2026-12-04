@@ -1,0 +1,34 @@
+{
+  "name": "wonders-js",
+  "version": "0.4.0",
+  "license": "Apache-2.0",
+  "description": "Connect a browser game to Wonder Arcade in Taverns.",
+  "type": "module",
+  "author": "Josh Deckman <josh@mekasmith.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Tav-gg/wonders-js.git"
+  },
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    },
+    "./host": {
+      "types": "./host.d.ts",
+      "default": "./host.js"
+    }
+  },
+  "files": [
+    "emotes.js",
+    "index.js",
+    "index.d.ts",
+    "host.js",
+    "host.d.ts",
+    "room.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
