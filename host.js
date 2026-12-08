@@ -2,7 +2,7 @@ import { PeerRoom } from './room.js';
 export { createEmoteLibrary } from './emotes.js';
 const channel = 'wonders/1';
 const emptyRoom = () => ({ room: null, peers: [], voice: false });
-const operations = new Set(['hello', 'load', 'save', 'achievement', 'join', 'leave', 'send', 'position', 'exit', 'invite', 'graphics', 'exitControl', 'voiceAudience', 'voiceControls', 'voiceMute']);
+const operations = new Set(['hello', 'load', 'save', 'achievement', 'score', 'leaderboard', 'join', 'leave', 'send', 'position', 'exit', 'invite', 'graphics', 'exitControl', 'voiceAudience', 'voiceControls', 'voiceMute']);
 operations.add('emotes');
 
 /** Host adapter. Call handle only for the active game's exact frame and origin. */
@@ -165,6 +165,13 @@ export function createHost(io) {
             if (!room) throw Error('ARCADE_ROOM_MISSING');
             if (msg.op === 'send') room.send(msg.args.value, msg.args.to);
             else room.position(msg.args);
+            break;
+          case 'score':
+          case 'leaderboard':
+            if (!context?.features?.includes('leaderboards')) throw Error('ARCADE_FEATURE_DISABLED');
+            value = await io.request(msg.op, msg.op === 'score'
+              ? { board: msg.args.board, value: msg.args.value }
+              : { board: msg.args.board, limit: msg.args.limit });
             break;
           case 'exit':
             observe('exit');

@@ -4,7 +4,7 @@
 
 # wonders-js
 
-Connect an uploaded HTML game to the signed-in player's Taverns name, private cloud save, game trophies and nearby players. The package works with plain browser JavaScript and game engines that export to the web. It has no runtime dependencies.
+Connect an uploaded HTML game to the signed-in player's Taverns name, private cloud save, game trophies, leaderboards and nearby players. The package works with plain browser JavaScript and game engines that export to the web. It has no runtime dependencies.
 
 ## Install and bundle
 
@@ -72,6 +72,25 @@ for (const trophy of earned) showTrophy(trophy.name);
 
 The Taverns trophy case, tier and any configured badge reward update from the same award. Play-time and first-play trophies count from the player session automatically. Each report counts once toward the configured goal. Avoid generic retries after a lost response. A game-reported milestone is suitable for game trophies, not proof of an economic transaction.
 
+## Leaderboards
+
+A game can have up to five leaderboards. Each has a key, a name, and what it counts: **points** (a whole number) or a **time** (whole milliseconds), and whether a higher or a lower score is better. A game made in Wonders Studio gets the leaderboards its plan lists when it is published; for a game you upload, setting them up in the game manager is on its way. A lap time is usually a time where lower is better. Check `arcade.features.includes('leaderboards')` before showing leaderboard buttons.
+
+```js
+const lap = await arcade.leaderboards.submit('best_lap', lapMilliseconds);
+if (lap.improved) showToast(`New best! You're #${lap.rank} of ${lap.total}`);
+
+const { board, entries, me } = await arcade.leaderboards.top('best_lap', { limit: 10 });
+drawTable(board.name, entries.map((e) => [e.rank, e.name, formatTime(e.value), e.me]));
+if (me && !entries.some((e) => e.me)) drawOwnRow(me.rank, formatTime(me.value));
+```
+
+Taverns keeps each player's best score only, so send every finished run and let Taverns decide whether it beats the old one. A fraction is rounded to a whole number first. Points start at 0. A time must be more than 0 and at most 24 hours.
+
+When the game was opened from a tavern, the score counts on that tavern's own board and on the board for everyone, and `scope` is `'tavern'`. When it was opened from Wonders Arcade it counts for everyone and `scope` is `'everyone'`. The rank and total you get back use that same scope. Players with the same score share a rank. Taverns shows your game's top scores on the game's page and in the tavern.
+
+Submit at most about 30 scores a minute and read at most 20 boards a minute. Like trophies, a score comes from your game, so keep your own checks against impossible results. A score for a key with no leaderboard behind it (not set up yet, or switched off) is kept nowhere and comes back with `improved: false`, no rank and a total of 0, so a game can ship a board before it is switched on. Reading such a board is refused with `ARCADE_LEADERBOARD_UNKNOWN`, and a value out of range with `ARCADE_SCORE_VALUE`.
+
 ## Play together and show ping
 
 Call join from a **Play together** button. Taverns asks permission for a direct connection, finds a compatible room with space, and creates another instance on overflow. Each join returns a room ID and a short-lived peer ID. Both peers must run the same published game version.
@@ -124,7 +143,7 @@ Bind a quality selector to `await client.graphics.get()` and call `await client.
 
 From a player-activated invite button, call `await client.invites.share('online')` for an online game or `await client.invites.share('island')` from the owner's solo world. Taverns asks for an optional password, then presents destinations. Only the player selects recipients and confirms a message or feed post. Invite IDs, passwords, recipient lists and account tokens are handled by Taverns. Stop displaying a repeat invite button while its first request is pending. The returned room exposes `self`, `ownerPeerId`, `kind` and `visiting`. Normal online play still uses `client.room.join()`.
 
-When `client.launch?.invited` is true, join the invited room before restoring or creating a world. Keep the existing personal save intact when admission fails. For a visiting player, read equipment into a temporary inventory, accept the island snapshot only from `ownerPeerId`, and discard visit inventory and world state on departure. The host decides which guest changes become permanent. The API rejects visitor save writes and achievement reports during the remainder of that play session. Open a fresh player session before resuming Solo. Skyroot Isles implements the bounded snapshot transfer and role checks in its game source.
+When `client.launch?.invited` is true, join the invited room before restoring or creating a world. Keep the existing personal save intact when admission fails. For a visiting player, read equipment into a temporary inventory, accept the island snapshot only from `ownerPeerId`, and discard visit inventory and world state on departure. The host decides which guest changes become permanent. The API rejects visitor save writes, achievement reports and leaderboard scores during the remainder of that play session. Open a fresh player session before resuming Solo. Skyroot Isles implements the bounded snapshot transfer and role checks in its game source.
 
 ### Screen cutouts and full-screen games
 

@@ -1,4 +1,24 @@
-export type Feature = 'identity' | 'saves' | 'trophies' | 'online' | 'voice';
+export type Feature = 'identity' | 'saves' | 'trophies' | 'online' | 'voice' | 'leaderboards';
+/** `tavern`: the tavern the game was opened from. `everyone`: opened from Wonders Arcade. */
+export type LeaderboardScope = 'tavern' | 'everyone';
+export interface LeaderboardInfo { key: string; name: string; format: 'points' | 'time'; order: 'high' | 'low' }
+export interface ScoreResult {
+  /** The player's best on this board, in this scope. */
+  best: number;
+  /** Whether this score became the new best. */
+  improved: boolean;
+  rank: number | null;
+  total: number;
+  scope: LeaderboardScope;
+}
+export interface LeaderboardEntry { rank: number; name: string; value: number; me: boolean }
+export interface LeaderboardPage {
+  board: LeaderboardInfo;
+  scope: LeaderboardScope;
+  entries: LeaderboardEntry[];
+  me: { rank: number; value: number } | null;
+  total: number;
+}
 export type Json = null | string | boolean | number | Json[] | { [key: string]: Json };
 export type Save = { [key: string]: Json };
 export type Quality = 'auto' | 'high' | 'balanced' | 'saver';
@@ -37,6 +57,12 @@ export interface Wonders {
     write(value: Save, revision: number): Promise<{ revision: number }>;
   };
   achievements: { report(key: string): Promise<{ earned: { id: string; name: string }[] }> };
+  leaderboards: {
+    /** Points: a whole number, 0 or more. Time: whole milliseconds, more than 0. Fractions are rounded. */
+    submit(board: string, value: number): Promise<ScoreResult>;
+    /** The best entries (10 unless asked, at most 50) and the player's own place. */
+    top(board: string, options?: { limit?: number }): Promise<LeaderboardPage>;
+  };
   room: {
     join(): Promise<RoomInfo>;
     leave(): Promise<void>;

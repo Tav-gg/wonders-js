@@ -87,6 +87,11 @@ export async function connect({ timeout = 8000, window: page = globalThis.window
       emotes: { list: (query='',offset=0)=>call('emotes',{query,offset}), image:id=>call('emotes',{id}) },
       saves: { load: () => call('load'), write: (value, revision) => call('save', { value, revision }) },
       achievements: { report: (key) => call('achievement', { key }) },
+      leaderboards: {
+        // Points are whole numbers and times whole milliseconds: a fraction is rounded here.
+        submit: (board, value) => call('score', { board, value: typeof value === 'number' ? Math.round(value) : value }),
+        top: (board, { limit } = {}) => call('leaderboard', { board, limit }),
+      },
       room: {
         join: () => call('join'),
         leave: () => call('leave'),
