@@ -54,7 +54,7 @@ test('the game receives the public player fields and an optional observer can fa
     observe() { throw Error('unavailable'); },
   });
   const game = await connect({ window: page });
-  assert.deepEqual(game.player, { id: 'player', displayName: 'Ren' });
+  assert.deepEqual(game.player, { id: 'player', displayName: 'Ren', avatar: null, banner: null });
   assert.equal(Object.hasOwn(game, 'hostSetting'), false);
   game.close();
   host.close();

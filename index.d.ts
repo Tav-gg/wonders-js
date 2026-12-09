@@ -98,7 +98,8 @@ export class WondersError extends Error {
   code: string;
 }
 export interface Wonders {
-  player: { id: string; displayName: string | null };
+  /** The player. `avatar` and `banner` from hosts of 0.7.0 on (null when they have none, or an 18+ profile). */
+  player: { id: string; displayName: string | null; avatar?: ProfileImage | null; banner?: ProfileImage | null };
   features: Feature[];
   emotes: { list(query?:string,offset?:number):Promise<EmotePage>; image(id:string):Promise<string> };
   maxPlayers: number;

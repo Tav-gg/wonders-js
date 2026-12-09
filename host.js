@@ -118,7 +118,8 @@ export function createHost(io) {
             context ||= await io.request('hello', {});
             const { player, features, maxPlayers } = context;
             value = {
-              ...(player && { player: { id: player.id, displayName: player.displayName ?? null } }),
+              // From 0.7.0 the player's own avatar and banner too (pictures on the game's own address), for name tags.
+              ...(player && { player: { id: player.id, displayName: player.displayName ?? null, avatar: image(player.avatar), banner: image(player.banner) } }),
               features,
               maxPlayers,
               launch: { invited: !!io.invited },

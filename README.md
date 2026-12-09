@@ -45,7 +45,7 @@ try {
 }
 ```
 
-Connect once per document. Each game's player ID is stable across devices and scoped to that game. When a display name is available, render it with `textContent` or your engine's text renderer. Use `arcade.features.includes('saves')` to check whether the game can save. Outside Taverns, support a local session. If a connection times out inside Taverns, offer a retry before starting a fresh character.
+Connect once per document. Each game's player ID is stable across devices and scoped to that game. From 0.7.0, `arcade.player.avatar` and `arcade.player.banner` are the player's own pictures (`{ url, animatedUrl }`, or `null` when there is none or the profile is 18+), on the game's own address, so they load in the game and can be drawn as textures; send them to a room so everyone's name tags show faces. When a display name is available, render it with `textContent` or your engine's text renderer. Use `arcade.features.includes('saves')` to check whether the game can save. Outside Taverns, support a local session. If a connection times out inside Taverns, offer a retry before starting a fresh character.
 
 ## Persist inventory and progress
 

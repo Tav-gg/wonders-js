@@ -79,3 +79,18 @@ test('an app that cannot stream says so', async () => {
   assert.equal(game.capabilities.stream, false);
   await assert.rejects(game.stream.state(), { code: 'UNAVAILABLE' });
 });
+
+test("a game learns its own player's avatar and banner, and nothing else about them", async () => {
+  const page = new EventTarget();
+  page.crypto = { randomUUID: () => 'document' };
+  const host = createHost({
+    request: async (op) => (op === 'hello' ? { player: { id: 'p', displayName: 'Ren', email: 'never@example.com', avatar: { url: '/__wonder-arcade/faces/avatars/r_128.webp', animatedUrl: '/__wonder-arcade/faces/avatars/r.webp' }, banner: null }, features: ['identity'], maxPlayers: 1 } : {}),
+    post: (detail) => queueMicrotask(() => page.dispatchEvent(new CustomEvent('wonders:reply', { detail }))),
+    allowOnline: async () => false,
+    status() {},
+    exit() {},
+  });
+  page.ReactNativeWebView = { postMessage: (s) => void host.handle(JSON.parse(s)) };
+  const game = await connect({ window: page });
+  assert.deepEqual(game.player, { id: 'p', displayName: 'Ren', avatar: { url: '/__wonder-arcade/faces/avatars/r_128.webp', animatedUrl: '/__wonder-arcade/faces/avatars/r.webp' }, banner: null });
+});
