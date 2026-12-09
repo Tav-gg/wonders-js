@@ -11,7 +11,25 @@ export interface ScoreResult {
   total: number;
   scope: LeaderboardScope;
 }
-export interface LeaderboardEntry { rank: number; name: string; value: number; me: boolean }
+/** A picture on a Taverns profile. `animatedUrl` is set when the person chose a moving one (a GIF or a short loop). */
+export interface ProfileImage { url: string; animatedUrl: string | null }
+/** A Taverns member as a game may show them: their name and their own avatar and banner. */
+export interface Person {
+  id: string;
+  displayName: string;
+  /** Their @handle, without the @. */
+  handle: string | null;
+  avatar: ProfileImage | null;
+  banner: ProfileImage | null;
+}
+export interface LeaderboardEntry {
+  rank: number;
+  name: string;
+  value: number;
+  me: boolean;
+  /** Who set it, with their avatar and banner. Absent when the board is only this device's. */
+  player?: Person;
+}
 export interface LeaderboardPage {
   board: LeaderboardInfo;
   scope: LeaderboardScope;
@@ -37,6 +55,38 @@ export interface Peer {
   displayName: string;
   connected: boolean;
   pingMs: number | null;
+}
+/** The tavern hall the game is being shown in while its player streams it there. */
+export interface StreamHall { id: string; name: string; tavernId: string; tavernName: string }
+/** A chat command the game answers, shown to the stream's viewers. `name` without the "!". */
+export interface StreamCommandInfo { name: string; description?: string }
+export interface StreamState {
+  /** True while the player is streaming this game into a hall. */
+  live: boolean;
+  hall: StreamHall | null;
+  /** Who is watching right now. */
+  viewers: Person[];
+  /** The commands the game said it answers (stream.setCommands). */
+  commands: StreamCommandInfo[];
+}
+/** A viewer typed one of the game's commands in the hall's chat: "!boost 3" is name "boost", args ["3"]. */
+export interface StreamCommand { name: string; args: string[]; text: string; from: Person; at: number }
+export interface StreamViewerEvent { type: 'join' | 'leave'; viewer: Person; viewers: number }
+/**
+ * A viewer sent the stream a gift (a cheer, a flower, an emoji burst). `count` is how many in this
+ * send, `total` how many this viewer has sent this stream. Gifts come later; games can listen now.
+ */
+export interface StreamGift {
+  id: string;
+  kind: string;
+  name: string;
+  emoji: string | null;
+  imageUrl: string | null;
+  count: number;
+  total: number;
+  message: string | null;
+  from: Person;
+  at: number;
 }
 export interface RoomState {
   room: RoomInfo | null;
@@ -72,7 +122,20 @@ export interface Wonders {
     onMessage(fn: (message: { from: string; value: Json }) => void): () => void;
     onChange(fn: (state: RoomState) => void): () => void;
   };
-  capabilities?: { invites: boolean; graphics: boolean; exitControl: boolean; scopedVoice?: boolean; voiceControls?: boolean; emotes?:boolean };
+  capabilities?: { invites: boolean; graphics: boolean; exitControl: boolean; scopedVoice?: boolean; voiceControls?: boolean; emotes?:boolean; stream?: boolean };
+  /**
+   * Streaming into a tavern hall. Only when `capabilities.stream` is true (the app can stream this
+   * game); otherwise every call fails with UNAVAILABLE and no event arrives.
+   */
+  stream: {
+    state(): Promise<StreamState>;
+    /** Say which "!commands" the game answers (at most 20). Only these reach the game: show them on screen so viewers know what to type. */
+    setCommands(commands: StreamCommandInfo[]): Promise<void>;
+    onChange(fn: (state: StreamState) => void): () => void;
+    onViewer(fn: (event: StreamViewerEvent) => void): () => void;
+    onCommand(fn: (command: StreamCommand) => void): () => void;
+    onGift(fn: (gift: StreamGift) => void): () => void;
+  };
   launch?: { invited: boolean };
   invites: { share(mode?: 'online' | 'island'): Promise<RoomInfo> };
   graphics: { get(): Promise<Quality>; set(quality: Quality): Promise<Quality> };

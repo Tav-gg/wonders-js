@@ -89,7 +89,42 @@ Taverns keeps each player's best score only, so send every finished run and let 
 
 When the game was opened from a tavern, the score counts on that tavern's own board and on the board for everyone, and `scope` is `'tavern'`. When it was opened from Wonders Arcade it counts for everyone and `scope` is `'everyone'`. The rank and total you get back use that same scope. Players with the same score share a rank. Taverns shows your game's top scores on the game's page and in the tavern.
 
+Each entry also has `player`: who set it, as `{ id, displayName, handle, avatar, banner }`. `avatar` and `banner` are `{ url, animatedUrl }` (or null): `url` is a still picture and `animatedUrl` is set when the player chose a moving one, so you can play it on the leaderboard and fall back to the still. `id` stays the same for that player in your game, differs in every other game, and is never their Taverns account id. A player whose profile is marked 18+ has no pictures here.
+
+```js
+for (const entry of entries) {
+  const face = entry.player?.avatar;
+  row(entry.rank, entry.name, face ? face.animatedUrl ?? face.url : defaultFace, entry.player?.banner?.url);
+}
+```
+
 Submit at most about 30 scores a minute and read at most 20 boards a minute. Like trophies, a score comes from your game, so keep your own checks against impossible results. A score for a key with no leaderboard behind it (not set up yet, or switched off) is kept nowhere and comes back with `improved: false`, no rank and a total of 0, so a game can ship a board before it is switched on. Reading such a board is refused with `ARCADE_LEADERBOARD_UNKNOWN`, and a value out of range with `ARCADE_SCORE_VALUE`.
+
+## Streaming to a tavern
+
+A player can stream your game into a tavern's voice hall from Taverns on desktop. While they do, your game can hear the hall: who is watching, the chat commands viewers type, and (soon) the gifts they send. Check `arcade.capabilities?.stream` first; an app that cannot stream answers every call with `UNAVAILABLE`.
+
+```js
+if (arcade.capabilities?.stream) {
+  // Only these commands reach the game. Show them on screen so viewers know what to type.
+  await arcade.stream.setCommands([{ name: 'boost', description: 'Give the car a boost' }, { name: 'rain' }]);
+  arcade.stream.onCommand(({ name, args, from }) => {
+    if (name === 'boost') boost(Number(args[0]) || 1, from.displayName);
+    if (name === 'rain') startRain(from);
+  });
+  arcade.stream.onViewer(({ type, viewer, viewers }) => {
+    if (type === 'join') showWelcome(viewer.displayName, viewer.avatar?.url);
+    setViewerCount(viewers);
+  });
+  arcade.stream.onChange(({ live, hall, viewers }) => setStreamBadge(live ? `Live in ${hall.name}` : null, viewers.length));
+  arcade.stream.onGift(({ name, emoji, count, from }) => celebrate(`${from.displayName} sent ${count} ${emoji ?? name}`));
+}
+```
+
+- `stream.state()` answers `{ live, hall, viewers, commands }`. `hall` is `{ id, name, tavernId, tavernName }` while live, else null.
+- A command is a chat message that starts with `!` and one of your names: `!boost 3` arrives as `{ name: 'boost', args: ['3'], text, from, at }`. Names are 1 to 24 letters, digits, `_` or `-`, at most 20 of them. Other chat never reaches the game. Each viewer is heard at most once a second, and the game at most 20 commands a second in all.
+- Viewers and the senders of commands and gifts are people, like leaderboard players: `{ id, displayName, handle, avatar, banner }`, with the same per-game `id`. Nobody the streaming player has blocked, or who blocked them, reaches the game.
+- Gifts (`onGift`) are on their way: `{ id, kind, name, emoji, imageUrl, count, total, message, from, at }`, where `count` is how many were sent this time and `total` how many that viewer has sent during this stream. Listen now and the game reacts the day they arrive.
 
 ## Play together and show ping
 

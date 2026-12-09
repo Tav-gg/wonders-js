@@ -101,6 +101,14 @@ export async function connect({ timeout = 8000, window: page = globalThis.window
         onMessage: (fn) => listen('message', fn),
         onChange: (fn) => listen('room', fn),
       },
+      stream: {
+        state: () => call('stream'),
+        setCommands: (commands) => call('streamCommands', { commands }),
+        onChange: (fn) => listen('stream', fn),
+        onViewer: (fn) => listen('streamViewer', fn),
+        onCommand: (fn) => listen('streamCommand', fn),
+        onGift: (fn) => listen('streamGift', fn),
+      },
       invites: { share: (mode = 'online') => call('invite', { mode }) },
       graphics: { get: () => call('graphics'), set: (quality) => call('graphics', { quality }) },
       controls: {
